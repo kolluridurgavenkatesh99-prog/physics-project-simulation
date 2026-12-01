@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Teleportation Simulation</title>
+<style>
+:root {
+    --bg: #f3f6fc;
+    --card: #ffffff;
+    --primary: #3457d5;
+    --secondary: #64748b;
+    --text: #17233d;
+    --border: #e1e7f0;
+    --green: #0d9b72;
+    --orange: #ed9637;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; padding: 22px; font-family: Arial, Helvetica, sans-serif;
+    background: var(--bg); color: var(--text);
+}
+.container { max-width: 1150px; margin: auto; }
+header {
+    background: linear-gradient(120deg, #172e70, #4369db);
+    color: white; padding: 28px; border-radius: 14px; margin-bottom: 20px;
+}
+header h1 { margin: 0 0 12px; font-size: 27px; }
+header p { margin: 5px 0; line-height: 1.6; }
+.objective {
+    background: #e9efff; border-left: 5px solid var(--primary);
+    padding: 15px; border-radius: 8px; margin-bottom: 20px; line-height: 1.6;
+}
+.section {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin-bottom: 18px;
+    box-shadow: 0 3px 12px rgba(30, 50, 100, 0.04);
+}
+h2 { font-size: 19px; margin: 0 0 17px; color: #203b85; }
+h3 { font-size: 15px; margin: 0 0 12px; }
+.controls {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 20px;
+}
+.control label {
+    display: flex; justify-content: space-between; font-size: 13px;
+    font-weight: bold; margin-bottom: 10px;
+}
+input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+.control small { display: block; color: var(--secondary); margin-top: 5px; }
+.buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+button {
+    border: none; padding: 11px 22px; border-radius: 7px; color: white;
+    background: var(--primary); cursor: pointer; font-size: 14px; font-weight: bold;
+}
+button:hover { opacity: 0.88; }
+button.pause { background: #e69a32; }
+button.reset { background: #64748b; }
+.status { color: var(--green); font-weight: bold; margin-top: 14px; font-size: 14px; }
+canvas {
+    width: 100%; display: block; background: #f8faff;
+    border: 1px solid var(--border); border-radius: 9px;
+}
+.canvas-note { color: var(--secondary); font-size: 12px; margin-top: 8px; }
+.metrics {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+}
+.metric { background: #f0f4ff; padding: 15px; border-radius: 9px; border: 1px solid #e0e8ff; }
+.metric span { color: var(--secondary); font-size: 12px; display: block; margin-bottom: 8px; }
+.metric strong { font-size: 22px; color: #2849b4; }
+.matrix-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px;
+}
+.matrix { background: #f7f9fe; padding: 15px; border-radius: 8px; overflow-x: auto; }
+.matrix pre {
+    font-size: 14px; line-height: 1.8; margin: 0; color: #263b72;
+    font-family: Consolas, monospace;
+}
+.formula {
+    background: #f6f8fd; padding: 13px; border-radius: 8px;
+    margin: 10px 0; overflow-x: auto; font-family: "Times New Roman", serif;
+    font-size: 17px; line-height: 1.8;
+}
+.explanation { line-height: 1.8; color: #39465d; font-size: 14px; }
+.observations li { margin-bottom: 9px; line-height: 1.6; }
+footer { text-align: center; color: var(--secondary); padding: 15px; font-size: 12px; }
+@media(max-width:600px) {
+    body { padding: 10px; }
+    header { padding: 20px; }
+    header h1 { font-size: 21px; }
+    .section { padding: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+    <h1>Quantum Teleportation Using Density Matrix Formalism</h1>
+    <p>Interactive Physics Simulation</p>
+    <p>Explore quantum information transfer under noisy conditions.</p>
+</header>
+
+<div class="objective">
+    <strong>Project Objective:</strong>
+    Study mixed-state fidelity under noisy conditions using
+    quantum teleportation and density matrix formalism.
+</div>
+
+<section class="section">
+    <h2>1. Quantum State and Noise Parameters</h2>
+    <div class="controls">
+        <div class="control">
+            <label>Input Bloch Length (r) <span id="rVal">0.80</span></label>
+            <input type="range" id="r" min="0" max="1" step="0.01" value="0.80">
+            <small>0 = maximally mixed, 1 = pure state</small>
+        </div>
+        <div class="control">
+            <label>Polar Angle (θ) <span id="thetaVal">90°</span></label>
+            <input type="range" id="theta" min="0" max="180" step="1" value="90">
+            <small>Controls the direction of the input qubit.</small>
+        </div>
+        <div class="control">
+            <label>Azimuthal Angle (φ) <span id="phiVal">45°</span></label>
+            <input type="range" id="phi" min="0" max="360" step="1" value="45">
+            <small>Rotation around the z-axis.</small>
+        </div>
+        <div class="control">
+            <label>Resource Visibility (V) <span id="vVal">0.90</span></label>
+            <input type="range" id="visibility" min="0" max="1" step="0.01" value="0.90">
+            <small>Quality of Alice and Bob's shared Bell resource.</small>
+        </div>
+        <div class="control">
+            <label>Depolarizing Noise (γ) <span id="gVal">0.10</span></label>
+            <input type="range" id="noise" min="0" max="1" step="0.01" value="0.10">
+            <small>0 = no additional noise, 1 = complete depolarization.</small>
+        </div>
+    </div>
+    <div class="buttons">
+        <button onclick="startSimulation()">▶ Start</button>
+        <button class="pause" onclick="pauseSimulation()">Ⅱ Pause</button>
+        <button class="reset" onclick="resetSimulation()">↻ Reset</button>
+    </div>
+    <div class="status" id="status">Ready to start quantum teleportation.</div>
+</section>
+
+<section class="section">
+    <h2>2. Quantum Teleportation Process</h2>
+    <canvas id="circuit" width="1000" height="330"></canvas>
+    <div class="canvas-note">
+        The animated particle represents the progress of the teleportation protocol,
+        not a particle physically travelling between Alice and Bob.
+    </div>
+</section>
+
+<section class="section">
+    <h2>3. Real-Time Simulation Results</h2>
+    <div class="metrics">
+        <div class="metric"><span>Effective Bloch Shrinkage (κ)</span><strong id="kappa">0.810</strong></div>
+        <div class="metric"><span>Input State Purity</span><strong id="purity">0.820</strong></div>
+        <div class="metric"><span>Output State Purity</span><strong id="outPurity">0.766</strong></div>
+        <div class="metric"><span>Mixed-State Fidelity</span><strong id="fidelity">0.923</strong></div>
+    </div>
+</section>
+
+<section class="section">
+    <h2>4. Density Matrix Calculation</h2>
+    <div class="matrix-grid">
+        <div class="matrix"><h3>Input Density Matrix (ρ)</h3><pre id="inputMatrix"></pre></div>
+        <div class="matrix"><h3>Output Density Matrix (ρ')</h3><pre id="outputMatrix"></pre></div>
+        <div class="matrix"><h3>Shared Bell Resource (ρAB)</h3><pre id="resourceMatrix"></pre></div>
+    </div>
+</section>
+
+<section class="section">
+    <h2>5. Fidelity vs Depolarizing Noise</h2>
+    <canvas id="graph" width="1000" height="350"></canvas>
+    <p class="canvas-note">
+        The graph shows how teleportation fidelity changes with increasing
+        depolarizing noise while the other parameters remain constant.
+    </p>
+</section>
+
+<section class="section">
+    <h2>6. Physics and Mathematical Formulation</h2>
+    <div class="explanation">
+        <h3>A. Input Mixed Quantum State</h3>
+        An arbitrary single-qubit state is represented by:
+        <div class="formula">ρ = ½ (I + r⃗ · σ⃗)</div>
+        Where:
+        <div class="formula">r⃗ = r(sinθ cosφ, sinθ sinφ, cosθ)</div>
+        Here, r is the Bloch vector length, θ is the polar angle and φ is the azimuthal angle.
+
+        <h3>B. Bell Resource with Noise</h3>
+        Alice and Bob share a Werner-type isotropic Bell resource:
+        <div class="formula">ρAB = V |Φ⁺⟩⟨Φ⁺| + (1 − V) I₄/4</div>
+        Where:
+        <div class="formula">|Φ⁺⟩ = (|00⟩ + |11⟩)/√2</div>
+        V represents the visibility of the shared entangled resource.
+
+        <h3>C. Depolarizing Noise</h3>
+        The additional depolarizing channel is described by:
+        <div class="formula">E(ρ) = (1 − γ)ρ + γ I/2</div>
+        The effective Bloch vector shrinkage is:
+        <div class="formula">κ = V(1 − γ)</div>
+        Therefore, the teleported output state becomes:
+        <div class="formula">ρ' = ½(I + κ r⃗ · σ⃗)</div>
+
+        <h3>D. Mixed-State Fidelity</h3>
+        The squared Uhlmann fidelity between two density matrices is:
+        <div class="formula">F(ρ,ρ') = [Tr √(√ρ ρ' √ρ)]²</div>
+        For the aligned input and output Bloch vectors used here, this simplifies to:
+        <div class="formula">
+            F = ½ [1 + κr² + √((1 − r²)(1 − κ²r²))]
+        </div>
+        <strong>Important:</strong> This simulation reports squared Uhlmann fidelity,
+        with values ranging from 0 to 1. A value of 1 indicates identical quantum states.
+    </div>
+</section>
+
+<section class="section">
+    <h2>7. Concept Explanation</h2>
+    <div class="explanation">
+        Quantum teleportation is a technique used to transfer quantum information
+        from one location to another using shared entanglement and classical communication.
+        Alice initially possesses an unknown quantum state. She shares an entangled Bell
+        pair with Bob. Alice performs a Bell-state measurement on her two qubits and sends
+        the measurement result to Bob using two classical bits. Bob applies the appropriate
+        correction operation to his qubit. Ideally, the resulting state matches Alice's
+        original state.
+        <br><br>
+        In realistic situations, noise reduces the quality of the shared entanglement and
+        the transmitted quantum state. Density matrices allow us to describe both pure and
+        mixed states and quantitatively evaluate the resulting fidelity.
+    </div>
+</section>
+
+<section class="section">
+    <h2>8. Key Observations for Students</h2>
+    <ul class="observations">
+        <li>When visibility is 1 and depolarizing noise is 0, the teleportation channel is ideal and fidelity is 1.</li>
+        <li>Increasing depolarizing noise generally decreases the fidelity of teleportation.</li>
+        <li>Reducing Bell-resource visibility also reduces teleportation quality.</li>
+        <li>A pure input state has Bloch length r = 1, while a maximally mixed state has r = 0.</li>
+        <li>For a maximally mixed input state, the output remains maximally mixed and fidelity is 1, even if the channel is noisy.</li>
+        <li>Mixed-state fidelity is not always equal to the simple overlap Tr(ρρ'). It also accounts for the mixedness of both states.</li>
+    </ul>
+</section>
+
+<footer>Quantum Physics Interactive Learning Simulation | Density Matrix Formalism</footer>
+</div>
+
+<script>
+// ======================================================
+// 1. GET HTML ELEMENTS
+// ======================================================
+const rSlider = document.getElementById("r");
+const thetaSlider = document.getElementById("theta");
+const phiSlider = document.getElementById("phi");
+const vSlider = document.getElementById("visibility");
+const noiseSlider = document.getElementById("noise");
+const circuit = document.getElementById("circuit");
+const ctx = circuit.getContext("2d");
+const graph = document.getElementById("graph");
+const gctx = graph.getContext("2d");
+
+let progress = 0;
+let running = false;
+let animationFrame = null;
+let lastTime = 0;
+
+// ======================================================
+// 2. QUANTUM PHYSICS CALCULATIONS
+// ======================================================
+function calculatePhysics() {
+    const r = Number(rSlider.value);
+    const theta = Number(thetaSlider.value) * Math.PI / 180;
+    const phi = Number(phiSlider.value) * Math.PI / 180;
+    const V = Number(vSlider.value);
+    const gamma = Number(noiseSlider.value);
+
+    // Input Bloch vector.
+    const rx = r * Math.sin(theta) * Math.cos(phi);
+    const ry = r * Math.sin(theta) * Math.sin(phi);
+    const rz = r * Math.cos(theta);
+
+    // Effective shrinkage for the selected Werner-resource model
+    // followed by an additional depolarizing channel.
+    const kappa = V * (1 - gamma);
+
+    // Output Bloch vector.
+    const ox = kappa * rx;
+    const oy = kappa * ry;
+    const oz = kappa * rz;
+
+    // Qubit purity: Tr(rho^2) = (1 + |r|^2)/2.
+    const inputPurity = (1 + r*r) / 2;
+    const outputPurity = (1 + kappa*kappa*r*r) / 2;
+
+    // Squared Uhlmann fidelity for aligned Bloch vectors.
+    const term = Math.sqrt(Math.max(0,
+        (1-r*r) * (1-kappa*kappa*r*r)));
+    const fidelity = (1 + kappa*r*r + term) / 2;
+
+    return {r, V, gamma, rx, ry, rz, ox, oy, oz,
+            kappa, inputPurity, outputPurity, fidelity};
+}
+
+// ======================================================
+// 3. DENSITY MATRIX DISPLAY
+// rho = 1/2 [[1+rz, rx-i*ry], [rx+i*ry, 1-rz]]
+// ======================================================
+function complexString(real, imag) {
+    const a = real.toFixed(3);
+    if (Math.abs(imag) < 0.0005) return a;
+    const sign = imag >= 0 ? "+" : "-";
+    return a + " " + sign + " " + Math.abs(imag).toFixed(3) + "i";
+}
+
+function densityMatrix(rx, ry, rz) {
+    const a = (1 + rz) / 2;
+    const d = (1 - rz) / 2;
+    const bReal = rx / 2;
+    const bImag = -ry / 2;
+    const cReal = rx / 2;
+    const cImag = ry / 2;
+
+    return (
+        "⎡ " + a.toFixed(3) + "       " + complexString(bReal,bImag) + " ⎤\n" +
+        "⎣ " + complexString(cReal,cImag) + "       " + d.toFixed(3) + " ⎦"
+    );
+}
+
+// Werner resource in basis |00>, |01>, |10>, |11|.
+function resourceMatrix(V) {
+    const a = (1 + V) / 4;
+    const b = (1 - V) / 4;
+    const c = V / 2;
+    return (
+        "⎡ " + a.toFixed(3) + "  0.000  0.000  " + c.toFixed(3) + " ⎤\n" +
+        "⎢ 0.000  " + b.toFixed(3) + "  0.000  0.000 ⎥\n" +
+        "⎢ 0.000  0.000  " + b.toFixed(3) + "  0.000 ⎥\n" +
+        "⎣ " + c.toFixed(3) + "  0.000  0.000  " + a.toFixed(3) + " ⎦"
+    );
+}
+
+// ======================================================
+// 4. UPDATE NUMERICAL RESULTS
+// ======================================================
+function updateSimulation() {
+    const p = calculatePhysics();
+
+    document.getElementById("rVal").textContent = p.r.toFixed(2);
+    document.getElementById("thetaVal").textContent = thetaSlider.value + "°";
+    document.getElementById("phiVal").textContent = phiSlider.value + "°";
+    document.getElementById("vVal").textContent = p.V.toFixed(2);
+    document.getElementById("gVal").textContent = p.gamma.toFixed(2);
+
+    document.getElementById("kappa").textContent = p.kappa.toFixed(3);
+    document.getElementById("purity").textContent = p.inputPurity.toFixed(3);
+    document.getElementById("outPurity").textContent = p.outputPurity.toFixed(3);
+    document.getElementById("fidelity").textContent = p.fidelity.toFixed(4);
+
+    document.getElementById("inputMatrix").textContent =
+        densityMatrix(p.rx,p.ry,p.rz);
+    document.getElementById("outputMatrix").textContent =
+        densityMatrix(p.ox,p.oy,p.oz);
+    document.getElementById("resourceMatrix").textContent =
+        resourceMatrix(p.V);
+
+    drawGraph();
+    drawCircuit();
+}
+
+// ======================================================
+// 5. TELEPORTATION CIRCUIT ANIMATION
+// ======================================================
+function drawCircuit() {
+    const w = circuit.width;
+    const h = circuit.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = "#f8faff";
+    ctx.fillRect(0,0,w,h);
+
+    const aliceX = 270;
+    const bobX = 750;
+
+    ctx.fillStyle = "#253d88";
+    ctx.font = "bold 22px Arial";
+    ctx.fillText("ALICE", aliceX-35, 38);
+    ctx.fillText("BOB", bobX-25, 38);
+
+    // Input qubit.
+    ctx.fillStyle = "#3457d5";
+    ctx.beginPath(); ctx.arc(85,125,26,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "white"; ctx.font = "bold 17px Arial";
+    ctx.fillText("|ψ⟩", 69,131);
+
+    // Shared Bell pair.
+    ctx.fillStyle = "#ed9637";
+    ctx.beginPath(); ctx.arc(aliceX,220,25,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "white"; ctx.fillText("A", aliceX-6,226);
+
+    ctx.fillStyle = "#0d9b72";
+    ctx.beginPath(); ctx.arc(bobX,220,25,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "white"; ctx.fillText("B", bobX-6,226);
+
+    // Entanglement connection.
+    ctx.strokeStyle = "#9baacb"; ctx.lineWidth = 3;
+    ctx.setLineDash([8,6]);
+    ctx.beginPath(); ctx.moveTo(aliceX+25,220); ctx.lineTo(bobX-25,220);
+    ctx.stroke(); ctx.setLineDash([]);
+
+    // Circuit lines.
+    ctx.strokeStyle = "#a5b0c5"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(85,125); ctx.lineTo(aliceX,125); ctx.lineTo(aliceX,190);
+    ctx.moveTo(aliceX,245); ctx.lineTo(aliceX,275);
+    ctx.lineTo(bobX,275); ctx.lineTo(bobX,245);
+    ctx.stroke();
+
+    // Bell measurement.
+    ctx.fillStyle = "#dce5ff"; ctx.fillRect(aliceX-55,65,110,38);
+    ctx.fillStyle = "#203b85"; ctx.font = "bold 13px Arial";
+    ctx.fillText("Bell Measurement",aliceX-49,89);
+
+    // Classical communication.
+    ctx.strokeStyle = "#ed9637"; ctx.lineWidth = 3;
+    ctx.setLineDash([5,5]);
+    ctx.beginPath(); ctx.moveTo(aliceX+55,85); ctx.lineTo(bobX-55,85);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#ad7223"; ctx.font = "12px Arial";
+    ctx.fillText("2 Classical Bits",430,75);
+
+    // Bob's correction and output.
+    ctx.fillStyle = "#d8f5e9"; ctx.fillRect(bobX-55,105,110,38);
+    ctx.fillStyle = "#08734e"; ctx.font = "bold 13px Arial";
+    ctx.fillText("Correction",bobX-34,129);
+
+    ctx.fillStyle = "#3457d5";
+    ctx.beginPath(); ctx.arc(930,125,26,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "white"; ctx.font = "bold 17px Arial";
+    ctx.fillText("|ψ'⟩",910,131);
+
+    ctx.strokeStyle = "#3457d5"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bobX+25,125); ctx.lineTo(904,125); ctx.stroke();
+
+    ctx.fillStyle = "#253d88"; ctx.font = "12px Arial";
+    ctx.fillText("Teleported State",870,175);
+
+    const stages = [
+        "1. Alice prepares the input quantum state.",
+        "2. Alice performs a Bell-state measurement.",
+        "3. Two classical bits are sent to Bob.",
+        "4. Bob applies the correction operation.",
+        "5. The teleported state is evaluated."
+    ];
+    const stageIndex = Math.min(4, Math.floor(progress * 5));
+    ctx.fillStyle = "#263b72"; ctx.font = "bold 15px Arial";
+    ctx.fillText(stages[stageIndex],35,315);
+
+    // Moving marker is a protocol progress indicator, not a physical qubit.
+    const x = 85 + progress * 845;
+    const y = progress < 0.2 ? 125 :
+              progress < 0.4 ? 85 :
+              progress < 0.6 ? 85 :
+              progress < 0.8 ? 125 : 125;
+    ctx.fillStyle = "#e0445e";
+    ctx.beginPath(); ctx.arc(x,y,9,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#e0445e"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x,y,14,0,Math.PI*2); ctx.stroke();
+}
+
+// ======================================================
+// 6. FIDELITY VS NOISE GRAPH
+// ======================================================
+function drawGraph() {
+    const w = graph.width;
+    const h = graph.height;
+    gctx.clearRect(0,0,w,h);
+    gctx.fillStyle = "#f8faff"; gctx.fillRect(0,0,w,h);
+
+    const left = 75, right = w-35, top = 30, bottom = h-65;
+    const plotW = right-left, plotH = bottom-top;
+
+    // Axes.
+    gctx.strokeStyle = "#64748b"; gctx.lineWidth = 2;
+    gctx.beginPath();
+    gctx.moveTo(left,top); gctx.lineTo(left,bottom);
+    gctx.lineTo(right,bottom); gctx.stroke();
+
+    // Grid and y-axis labels.
+    gctx.font = "12px Arial"; gctx.fillStyle = "#475569";
+    for(let i=0; i<=10; i++) {
+        const value = i/10;
+        const y = bottom-value*plotH;
+        gctx.strokeStyle = "#e2e8f0"; gctx.lineWidth = 1;
+        gctx.beginPath(); gctx.moveTo(left,y); gctx.lineTo(right,y); gctx.stroke();
+        if(i%2===0) gctx.fillText(value.toFixed(1),35,y+4);
+    }
+
+    // x-axis labels.
+    for(let i=0; i<=10; i+=2) {
+        const x = left+i/10*plotW;
+        gctx.fillText((i/10).toFixed(1),x-10,bottom+20);
+    }
+
+    gctx.fillStyle = "#203b85"; gctx.font = "bold 14px Arial";
+    gctx.fillText("Fidelity",15,18);
+    gctx.fillText("Depolarizing Noise (γ)",w/2-75,h-18);
+
+    // Plot the fidelity curve while holding r and V constant.
+    const p = calculatePhysics();
+    gctx.strokeStyle = "#3457d5"; gctx.lineWidth = 3;
+    gctx.beginPath();
+
+    for(let i=0; i<=200; i++) {
+        const gamma = i/200;
+        const kappa = p.V*(1-gamma);
+        const term = Math.sqrt(Math.max(0,
+            (1-p.r*p.r)*(1-kappa*kappa*p.r*p.r)));
+        const F = (1+kappa*p.r*p.r+term)/2;
+        const x = left+gamma*plotW;
+        const y = bottom-F*plotH;
+        if(i===0) gctx.moveTo(x,y);
+        else gctx.lineTo(x,y);
+    }
+    gctx.stroke();
+
+    // Mark the currently selected noise and fidelity.
+    const x = left+p.gamma*plotW;
+    const y = bottom-p.fidelity*plotH;
+    gctx.fillStyle = "#e0445e";
+    gctx.beginPath(); gctx.arc(x,y,7,0,Math.PI*2); gctx.fill();
+    gctx.fillStyle = "#e0445e"; gctx.font = "bold 12px Arial";
+    gctx.fillText("Current",x+10,y-10);
+}
+
+// ======================================================
+// 7. ANIMATION CONTROLS
+// ======================================================
+function animate(timestamp) {
+    if(!running) return;
+    if(!lastTime) lastTime = timestamp;
+    const delta = timestamp-lastTime;
+    lastTime = timestamp;
+
+    // Full protocol animation takes approximately 10 seconds.
+    progress += delta/10000;
+
+    if(progress>=1) {
+        progress = 1;
+        running = false;
+        document.getElementById("status").textContent =
+            "Teleportation completed successfully!";
+        drawCircuit();
+        return;
+    }
+    drawCircuit();
+    animationFrame = requestAnimationFrame(animate);
+}
+
+function startSimulation() {
+    if(progress>=1) progress=0;
+    if(running) return;
+    running = true;
+    lastTime = 0;
+    document.getElementById("status").textContent =
+        "Quantum teleportation in progress...";
+    animationFrame = requestAnimationFrame(animate);
+}
+
+function pauseSimulation() {
+    running = false;
+    if(animationFrame) cancelAnimationFrame(animationFrame);
+    document.getElementById("status").textContent = "Simulation paused.";
+}
+
+function resetSimulation() {
+    running = false;
+    if(animationFrame) cancelAnimationFrame(animationFrame);
+    progress = 0;
+    lastTime = 0;
+    document.getElementById("status").textContent =
+        "Simulation reset. Ready to start.";
+    drawCircuit();
+}
+
+// ======================================================
+// 8. CONNECT SLIDERS AND INITIALIZE
+// ======================================================
+[rSlider,thetaSlider,phiSlider,vSlider,noiseSlider].forEach(slider => {
+    slider.addEventListener("input", updateSimulation);
+});
+
+updateSimulation();
+drawCircuit();
+</script>
+</body>
+</html>
